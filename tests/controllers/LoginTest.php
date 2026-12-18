@@ -1,6 +1,7 @@
 <?php
 
 use CodeIgniter\Config\Factories;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\ControllerTestTrait;
 use Config\Services;
 use Config\Validation;
@@ -154,6 +155,43 @@ final class LoginTest extends AuthTestCase
 
         $this->assertTrue($result->isRedirect());
         $this->assertNotEmpty($saved->reset_hash);
+        $this->assertStringEndsWith('?token=' . $saved->reset_hash, $result->getRedirectUrl());
+    }
+
+    /**
+     * A password login replaces an expired reset token with a new one.
+     */
+    public function testAttemptLoginWithForcedResetAndExpiredTokenMakesNewToken()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser([
+            'username' => 'Joe Cool',
+            'email'    => 'jc@example.com',
+            'password' => 'xaH96AhjglK',
+            'active'   => 1,
+        ]);
+        $user->forcePasswordReset();
+        $user->reset_expires = Time::now()->subMinutes(1);
+        $users->save($user);
+        $oldToken = $user->reset_hash;
+
+        $data = [
+            'login'    => 'Joe Cool',
+            'password' => 'xaH96AhjglK',
+        ];
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', ['request' => $data, 'post' => $data]);
+
+        $result = $this->withUri(site_url('login'))
+            ->withRequest($request)
+            ->controller(AuthController::class)
+            ->execute('attemptLogin');
+
+        $saved = $users->find($user->id);
+
+        $this->assertTrue($result->isRedirect());
+        $this->assertNotSame($oldToken, $saved->reset_hash);
+        $this->assertGreaterThan(time(), $saved->reset_expires->getTimestamp());
         $this->assertStringEndsWith('?token=' . $saved->reset_hash, $result->getRedirectUrl());
     }
 

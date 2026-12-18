@@ -122,7 +122,7 @@ final class LocalAuthTest extends AuthTestCase
         unset($_SESSION['logged_in']);
     }
 
-    public function testCheckWithForcedPasswordResetMakesTokenWhenMissing()
+    public function testCheckWithForcedPasswordResetAndNoTokenLogsOut()
     {
         $users = model(UserModel::class);
         $user  = $this->createUser();
@@ -131,20 +131,22 @@ final class LocalAuthTest extends AuthTestCase
         $user->password = 'secret';
         $users->save($user);
 
-        $this->assertEmpty($users->find($user->id)->reset_hash);
-
         $_SESSION = [
             'logged_in' => $user->id,
         ];
 
-        $url   = $this->checkRedirectURL();
-        $saved = $users->find($user->id);
+        $url = $this->checkRedirectURL();
 
-        $this->assertNotEmpty($saved->reset_hash);
-        $this->assertSame(route_to('reset-password') . '?token=' . $saved->reset_hash, $url);
+        $this->assertSame((string) route_to('login'), $url);
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
+        $this->assertNull($this->auth->user());
+        $this->assertSame(lang('Auth.resetTokenExpired'), $_SESSION['error']);
+
+        // A session is not enough to get a new token
+        $this->assertEmpty($users->find($user->id)->reset_hash);
     }
 
-    public function testCheckWithForcedPasswordResetReplacesExpiredToken()
+    public function testCheckWithForcedPasswordResetAndExpiredTokenLogsOut()
     {
         $users = model(UserModel::class);
         $user  = $this->createUser();
@@ -157,12 +159,13 @@ final class LocalAuthTest extends AuthTestCase
             'logged_in' => $user->id,
         ];
 
-        $url   = $this->checkRedirectURL();
-        $saved = $users->find($user->id);
+        $url = $this->checkRedirectURL();
 
-        $this->assertNotSame($oldToken, $saved->reset_hash);
-        $this->assertGreaterThan(time(), $saved->reset_expires->getTimestamp());
-        $this->assertSame(route_to('reset-password') . '?token=' . $saved->reset_hash, $url);
+        $this->assertSame((string) route_to('login'), $url);
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
+
+        // A session is not enough to get a new token
+        $this->assertSame($oldToken, $users->find($user->id)->reset_hash);
     }
 
     /**
