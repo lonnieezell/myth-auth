@@ -1,6 +1,7 @@
 <?php
 
 use CodeIgniter\HTTP\Exceptions\RedirectException;
+use CodeIgniter\I18n\Time;
 use Myth\Auth\Authentication\LocalAuthenticator;
 use Myth\Auth\Config\Services;
 use Myth\Auth\Exceptions\AuthException;
@@ -148,7 +149,7 @@ final class LocalAuthTest extends AuthTestCase
         $users = model(UserModel::class);
         $user  = $this->createUser();
         $user->forcePasswordReset();
-        $user->reset_expires = date('Y-m-d H:i:s', time() - 60);
+        $user->reset_expires = Time::now()->subMinutes(1);
         $users->save($user);
         $oldToken = $user->reset_hash;
 
