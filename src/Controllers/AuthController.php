@@ -114,7 +114,7 @@ class AuthController extends Controller
 
         // Is the user being forced to reset their password?
         if ($this->auth->user()->force_pass_reset === true) {
-            $url = route_to('reset-password') . '?token=' . $this->auth->user()->reset_hash;
+            $url = $this->auth->passwordResetURL($this->auth->user());
 
             return redirect()
                 ->to($url)
@@ -137,7 +137,11 @@ class AuthController extends Controller
      */
     public function logout()
     {
-        if ($this->auth->check()) {
+        // isLoggedIn() comes first: check() sends a user who has to
+        // reset their password to the reset form, so they could never
+        // log out. check() is still needed for a user who is only
+        // remembered by the cookie.
+        if ($this->auth->isLoggedIn() || $this->auth->check()) {
             $this->auth->logout();
         }
 

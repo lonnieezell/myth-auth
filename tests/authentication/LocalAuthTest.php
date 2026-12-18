@@ -120,4 +120,62 @@ final class LocalAuthTest extends AuthTestCase
 
         unset($_SESSION['logged_in']);
     }
+
+    public function testCheckWithForcedPasswordResetMakesTokenWhenMissing()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser();
+        $user->forcePasswordReset();
+        // Setting a password clears the reset token, as auth:set_password does
+        $user->password = 'secret';
+        $users->save($user);
+
+        $this->assertEmpty($users->find($user->id)->reset_hash);
+
+        $_SESSION = [
+            'logged_in' => $user->id,
+        ];
+
+        $url   = $this->checkRedirectURL();
+        $saved = $users->find($user->id);
+
+        $this->assertNotEmpty($saved->reset_hash);
+        $this->assertSame(route_to('reset-password') . '?token=' . $saved->reset_hash, $url);
+    }
+
+    public function testCheckWithForcedPasswordResetReplacesExpiredToken()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser();
+        $user->forcePasswordReset();
+        $user->reset_expires = date('Y-m-d H:i:s', time() - 60);
+        $users->save($user);
+        $oldToken = $user->reset_hash;
+
+        $_SESSION = [
+            'logged_in' => $user->id,
+        ];
+
+        $url   = $this->checkRedirectURL();
+        $saved = $users->find($user->id);
+
+        $this->assertNotSame($oldToken, $saved->reset_hash);
+        $this->assertGreaterThan(time(), $saved->reset_expires->getTimestamp());
+        $this->assertSame(route_to('reset-password') . '?token=' . $saved->reset_hash, $url);
+    }
+
+    /**
+     * Runs check() for a user who has to reset their password and
+     * returns the URL it redirects to.
+     */
+    private function checkRedirectURL(): string
+    {
+        try {
+            $this->auth->check();
+        } catch (RedirectException $e) {
+            return $e->getMessage();
+        }
+
+        $this->fail('check() did not redirect to the password reset form.');
+    }
 }
