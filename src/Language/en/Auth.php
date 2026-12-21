@@ -58,6 +58,7 @@ return [
     'passwordChangeSuccess'       => 'Password changed successfully',
     'userDoesNotExist'            => 'Password was not changed. User does not exist',
     'resetTokenExpired'           => 'Sorry. Your reset token has expired.',
+    'resetTokenInvalid'           => 'This reset code is invalid or has already been used, or the email address does not match. Please request a new one.',
 
     // Groups
     'groupNotFound' => 'Unable to locate group: {0}.',
