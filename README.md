@@ -177,7 +177,7 @@ Now you can use `strong_password` in any set of rules for validation:
 
 ## Helper Functions
 
-Myth:Auth comes with its own [Helper](https://codeigniter4.github.io/CodeIgniter4/general/helpers.html) 
+Myth:Auth comes with its own [Helper](https://codeigniter.com/user_guide/general/helpers.html) 
 that includes the following helper functions to ease access to basic features. Be sure to
 load the helper before using these functions: `helper('auth');`
 
@@ -217,7 +217,7 @@ auth filters all pre-load the helper so it is available on any filtered routes.
 
 ## Users
 
-Myth:Auth uses [CodeIgniter Entities](https://codeigniter4.github.io/CodeIgniter4/models/entities.html) 
+Myth:Auth uses [CodeIgniter Entities](https://codeigniter.com/user_guide/models/entities.html) 
 for it's User object, and your application must also use that class. This class
 provides automatic password hashing as well as utility methods for banning/un-banning, password
 reset hash generation, and more. 
@@ -256,7 +256,7 @@ the list of active collectors:
 ## Restricting by Route
 
 If you specify each of your routes within the `app/Config/Routes.php` file, you can restrict access
-to users by group/role or permission with [Controller Filters](https://codeigniter4.github.io/CodeIgniter4/incoming/filters.html).
+to users by group/role or permission with [Controller Filters](https://codeigniter.com/user_guide/incoming/filters.html).
 
 First, edit `application/Config/Filters.php` and add the following entries to the `aliases` property:
 
