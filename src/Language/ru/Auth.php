@@ -23,12 +23,14 @@ return [
     'activationNoUser'       => 'Не удалось найти пользователя с указанным активационным кодом.',
     'activationSubject'      => 'Активируйте ваш аккаунт',
     'activationSuccess'      => 'Пожалуйста, активируйте аккаунт, кликнув по ссылке в письме.',
+    'activationResend'       => 'Отправить письмо с активацией ещё раз.',
     'notActivated'           => 'Этот аккаунт ещё не был активирован.',
     'errorSendingActivation' => 'Произошла ошибка при отправке письма пользователю: {0}',
 
     // Login
     'badAttempt'   => 'Не удалось войти в аккаунт. Пожалуйста, проверьте данные для входа.',
     'loginSuccess' => 'С возвращением!',
+    'invalidPassword' => 'Не удалось войти в аккаунт. Пожалуйста, проверьте пароль.',
 
     // Forgotten Passwords
     'forgotDisabled'  => 'Восстановление пароля отключено.',
@@ -49,6 +51,8 @@ return [
     'errorPasswordTooSimilar'   => 'Пароль слишком похож на логин.',
     'suggestPasswordTooSimilar' => 'Не используйте части логина в пароле.',
     'errorPasswordPwned'        => 'Пароль {0} был раскрыт из-за взлома и встречался {1, number} раз(а) в {2} скомпрометированных паролях.',
+    'errorPasswordPwnedDatabase'  => 'базе данных',
+    'errorPasswordPwnedDatabases' => 'базах данных',
     'suggestPasswordPwned'      => '{0} нельзя использовать в пароле. Если вы используете это где-либо ещё, немедленно смените пароль.',
     'errorPasswordEmpty'        => 'Пароль должен быть заполнен.',
     'passwordChangeSuccess'     => 'Пароль успешно изменен.',

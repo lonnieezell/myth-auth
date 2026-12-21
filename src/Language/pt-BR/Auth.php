@@ -28,6 +28,7 @@ return [
     // Login
     'badAttempt'   => 'Não foi possível fazer o login. Por favor, verifique suas credenciais.',
     'loginSuccess' => 'Bem-vindo de volta!',
+    'invalidPassword' => 'Não foi possível fazer o login. Por favor, verifique sua senha.',
 
     // Forgotten Passwords
     'forgotDisabled'  => 'Reseting password option has been disabled.', // translate
@@ -48,11 +49,14 @@ return [
     'errorPasswordTooSimilar'   => 'A senha é muito parecida com o nome de usuário.',
     'suggestPasswordTooSimilar' => 'Não utilize partes do seu nome de usuário na sua senha.',
     'errorPasswordPwned'        => 'A senha {0} foi exposta devido a uma violação de dados e foi vista {1, number} vezes em {2} de senhas comprometidas.',
+    'errorPasswordPwnedDatabase'  => 'um banco de dados',
+    'errorPasswordPwnedDatabases' => 'bancos de dados',
     'suggestPasswordPwned'      => '{0} nunca deve ser usado como senha. Caso você utilize em algum lugar, mude imediatamente.',
     'errorPasswordEmpty'        => 'A senha é requerida.',
     'passwordChangeSuccess'     => 'Senha alterada com sucesso',
     'userDoesNotExist'          => 'Senha não alterada. Usuário não existe',
     'resetTokenExpired'         => 'Desculpe. Seu token está expirado.',
+    'resetTokenInvalid'         => 'Este código de redefinição é inválido ou já foi utilizado, ou o e-mail não corresponde. Solicite um novo.',
 
     // Groups
     'groupNotFound' => 'Não foi possível localizar o grupo: {0}.',
