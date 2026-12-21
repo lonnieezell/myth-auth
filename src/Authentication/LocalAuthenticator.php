@@ -67,6 +67,17 @@ class LocalAuthenticator extends AuthenticationBase implements AuthenticatorInte
         if ($this->isLoggedIn()) {
             // Do we need to force the user to reset their password?
             if ($this->user && $this->user->force_pass_reset) {
+                // Only a password login makes a new reset token (see
+                // AuthController::attemptLogin()): a session or a
+                // remember-me cookie is not enough. Without a usable
+                // token the user has to log in again.
+                if (! $this->hasUsableResetToken($this->user)) {
+                    $this->logout();
+                    session()->setFlashdata('error', lang('Auth.resetTokenExpired'));
+
+                    throw new RedirectException((string) route_to('login'));
+                }
+
                 throw new RedirectException(route_to('reset-password') . '?token=' . $this->user->reset_hash);
             }
 

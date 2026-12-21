@@ -1,11 +1,13 @@
 <?php
 
 use CodeIgniter\Config\Factories;
+use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\ControllerTestTrait;
 use Config\Services;
 use Config\Validation;
 use Myth\Auth\Authentication\Passwords\ValidationRules;
 use Myth\Auth\Controllers\AuthController;
+use Myth\Auth\Models\UserModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthTestCase;
 
@@ -35,6 +37,7 @@ final class LoginTest extends AuthTestCase
         $routes->add('login', 'AuthController::login', ['as' => 'login']);
         $routes->add('register', 'AuthController::register', ['as' => 'register']);
         $routes->add('forgot', 'AuthController::forgot', ['as' => 'forgot']);
+        $routes->add('reset-password', 'AuthController::resetPassword', ['as' => 'reset-password']);
         Services::injectMock('routes', $routes);
 
         $_SESSION = [];
@@ -113,5 +116,102 @@ final class LoginTest extends AuthTestCase
             [true],
             [false],
         ];
+    }
+
+    /**
+     * A user made with auth:create_user and given a password with
+     * auth:set_password has to reset the password but has no reset
+     * token. Logging in must send them to a reset form they can use.
+     */
+    public function testAttemptLoginWithForcedResetAndNoTokenMakesToken()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser([
+            'username' => 'Joe Cool',
+            'email'    => 'jc@example.com',
+            'password' => 'xaH96AhjglK',
+            'active'   => 1,
+        ]);
+        $user->forcePasswordReset();
+        // Setting a password clears the reset token, as auth:set_password does
+        $user->password = 'xaH96AhjglK';
+        $users->save($user);
+
+        $this->assertEmpty($users->find($user->id)->reset_hash);
+
+        $data = [
+            'login'    => 'Joe Cool',
+            'password' => 'xaH96AhjglK',
+        ];
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', ['request' => $data, 'post' => $data]);
+
+        $result = $this->withUri(site_url('login'))
+            ->withRequest($request)
+            ->controller(AuthController::class)
+            ->execute('attemptLogin');
+
+        $saved = $users->find($user->id);
+
+        $this->assertTrue($result->isRedirect());
+        $this->assertNotEmpty($saved->reset_hash);
+        $this->assertStringEndsWith('?token=' . $saved->reset_hash, $result->getRedirectUrl());
+    }
+
+    /**
+     * A password login replaces an expired reset token with a new one.
+     */
+    public function testAttemptLoginWithForcedResetAndExpiredTokenMakesNewToken()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser([
+            'username' => 'Joe Cool',
+            'email'    => 'jc@example.com',
+            'password' => 'xaH96AhjglK',
+            'active'   => 1,
+        ]);
+        $user->forcePasswordReset();
+        $user->reset_expires = Time::now()->subMinutes(1);
+        $users->save($user);
+        $oldToken = $user->reset_hash;
+
+        $data = [
+            'login'    => 'Joe Cool',
+            'password' => 'xaH96AhjglK',
+        ];
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', ['request' => $data, 'post' => $data]);
+
+        $result = $this->withUri(site_url('login'))
+            ->withRequest($request)
+            ->controller(AuthController::class)
+            ->execute('attemptLogin');
+
+        $saved = $users->find($user->id);
+
+        $this->assertTrue($result->isRedirect());
+        $this->assertNotSame($oldToken, $saved->reset_hash);
+        $this->assertGreaterThan(time(), $saved->reset_expires->getTimestamp());
+        $this->assertStringEndsWith('?token=' . $saved->reset_hash, $result->getRedirectUrl());
+    }
+
+    /**
+     * A user who has to reset their password must still be able
+     * to log out.
+     */
+    public function testLogoutWithForcedPasswordReset()
+    {
+        $user = $this->createUser(['active' => 1]);
+        $user->forcePasswordReset();
+        model(UserModel::class)->save($user);
+
+        $_SESSION['logged_in'] = $user->id;
+
+        $result = $this->withUri(site_url('logout'))
+            ->controller(AuthController::class)
+            ->execute('logout');
+
+        $this->assertTrue($result->isRedirect());
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
     }
 }

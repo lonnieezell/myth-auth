@@ -202,6 +202,12 @@ $user->forcePasswordReset();
 $userModel->save($user);
 ```
 
+The user is sent to the reset form with their reset token, which is valid for `Config\Auth::$resetTime` seconds.
+Setting a password (for example with `php spark auth:set_password`) clears the token but keeps the forced reset.
+When the token is missing or has expired, the user is logged out and asked to log in again: a new token is only
+made right after they log in with their password, never from just a session or a remember-me cookie. Logging out
+always works, even while a reset is forced. The flag is cleared when the user resets their password.
+
 ## Configuration
 Many aspects of the system can be configured in the `Config/Auth.php` config file. These options are described here. 
 

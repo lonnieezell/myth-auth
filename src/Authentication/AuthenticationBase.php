@@ -271,6 +271,47 @@ class AuthenticationBase
     }
 
     /**
+     * Returns the URL of the reset form for a user who has to
+     * change their password, making a new reset token if needed.
+     *
+     * Only call this right after the user has proven their password,
+     * as AuthController::attemptLogin() does. A session or a
+     * remember-me cookie must not be enough to get a new token,
+     * otherwise a stolen one could be used to change the password.
+     *
+     * The form only accepts the user's current reset token. That
+     * token can be missing (setting a password clears it, for
+     * example with the auth:set_password command) or expired (it
+     * is valid for Config\Auth::$resetTime). In that case a new
+     * token is made and saved first, so the user is not sent to a
+     * form they cannot submit.
+     *
+     * @throws Exception
+     */
+    public function passwordResetURL(User $user): string
+    {
+        if (! $this->hasUsableResetToken($user)) {
+            $user->generateResetHash();
+            $this->userModel->save($user);
+        }
+
+        return route_to('reset-password') . '?token=' . $user->reset_hash;
+    }
+
+    /**
+     * Whether the user has a reset token that the reset form
+     * will accept: one that is set and has not expired.
+     */
+    protected function hasUsableResetToken(User $user): bool
+    {
+        if (empty($user->reset_hash)) {
+            return false;
+        }
+
+        return $user->reset_expires === null || $user->reset_expires->getTimestamp() >= time();
+    }
+
+    /**
      * Returns the User ID for the current logged in user.
      *
      * @return int|null

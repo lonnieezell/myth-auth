@@ -1,6 +1,7 @@
 <?php
 
 use CodeIgniter\HTTP\Exceptions\RedirectException;
+use CodeIgniter\I18n\Time;
 use Myth\Auth\Authentication\LocalAuthenticator;
 use Myth\Auth\Config\Services;
 use Myth\Auth\Exceptions\AuthException;
@@ -119,5 +120,66 @@ final class LocalAuthTest extends AuthTestCase
         $this->auth->check();
 
         unset($_SESSION['logged_in']);
+    }
+
+    public function testCheckWithForcedPasswordResetAndNoTokenLogsOut()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser();
+        $user->forcePasswordReset();
+        // Setting a password clears the reset token, as auth:set_password does
+        $user->password = 'secret';
+        $users->save($user);
+
+        $_SESSION = [
+            'logged_in' => $user->id,
+        ];
+
+        $url = $this->checkRedirectURL();
+
+        $this->assertSame((string) route_to('login'), $url);
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
+        $this->assertNull($this->auth->user());
+        $this->assertSame(lang('Auth.resetTokenExpired'), $_SESSION['error']);
+
+        // A session is not enough to get a new token
+        $this->assertEmpty($users->find($user->id)->reset_hash);
+    }
+
+    public function testCheckWithForcedPasswordResetAndExpiredTokenLogsOut()
+    {
+        $users = model(UserModel::class);
+        $user  = $this->createUser();
+        $user->forcePasswordReset();
+        $user->reset_expires = Time::now()->subMinutes(1);
+        $users->save($user);
+        $oldToken = $user->reset_hash;
+
+        $_SESSION = [
+            'logged_in' => $user->id,
+        ];
+
+        $url = $this->checkRedirectURL();
+
+        $this->assertSame((string) route_to('login'), $url);
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
+
+        // A session is not enough to get a new token
+        $this->assertSame($oldToken, $users->find($user->id)->reset_hash);
+    }
+
+    /**
+     * Runs check() for a user who has to reset their password and
+     * returns the URL it redirects to.
+     */
+    private function checkRedirectURL(): string
+    {
+        try {
+            $this->auth->check();
+        } catch (RedirectException $e) {
+            return $e->getMessage();
+        }
+
+        $this->fail('check() did not redirect to the password reset form.');
     }
 }
