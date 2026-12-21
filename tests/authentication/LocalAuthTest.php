@@ -5,6 +5,7 @@ use CodeIgniter\I18n\Time;
 use Myth\Auth\Authentication\LocalAuthenticator;
 use Myth\Auth\Config\Services;
 use Myth\Auth\Exceptions\AuthException;
+use Myth\Auth\Models\LoginModel;
 use Myth\Auth\Models\UserModel;
 use Tests\Support\AuthTestCase;
 
@@ -166,6 +167,47 @@ final class LocalAuthTest extends AuthTestCase
 
         // A session is not enough to get a new token
         $this->assertSame($oldToken, $users->find($user->id)->reset_hash);
+    }
+
+    public function testCheckRememberedWithValidToken()
+    {
+        $user = $this->createUser();
+        $this->rememberWithToken($user->id, 'sel1', 'validator1', date('Y-m-d H:i:s', time() + HOUR));
+
+        $this->assertTrue($this->auth->check());
+        $this->assertSame((int) $user->id, (int) $this->auth->id());
+
+        // The token was used, so it gets a new validator
+        $token = model(LoginModel::class)->getRememberToken('sel1');
+        $this->assertNotSame(hash('sha256', 'validator1'), $token->hashedValidator);
+    }
+
+    public function testCheckRememberedWithExpiredToken()
+    {
+        $user = $this->createUser();
+        $this->rememberWithToken($user->id, 'sel2', 'validator2', '2020-01-01 00:00:00');
+
+        $this->assertFalse($this->auth->check());
+        $this->assertNull($this->auth->user());
+        $this->assertArrayNotHasKey('logged_in', $_SESSION);
+
+        // The expired token is removed, not renewed
+        $this->dontSeeInDatabase('auth_tokens', ['selector' => 'sel2']);
+    }
+
+    /**
+     * Stores a remember-me token and sends its cookie
+     * with the request, without a session.
+     */
+    private function rememberWithToken(int $userId, string $selector, string $validator, string $expires): void
+    {
+        model(LoginModel::class)->rememberUser($userId, $selector, hash('sha256', $validator), $expires);
+
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', ['cookie' => ['remember' => $selector . ':' . $validator]]);
+        Services::injectMock('request', $request);
+
+        $_SESSION = [];
     }
 
     /**
