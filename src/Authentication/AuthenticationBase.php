@@ -2,7 +2,6 @@
 
 namespace Myth\Auth\Authentication;
 
-use CodeIgniter\CodeIgniter;
 use CodeIgniter\Events\Events;
 use CodeIgniter\Model;
 use Exception;
@@ -20,7 +19,7 @@ class AuthenticationBase
     protected $user;
 
     /**
-     * @var Model
+     * @var Model|null
      */
     protected $userModel;
 
@@ -69,8 +68,6 @@ class AuthenticationBase
      * Logs a user into the system.
      * NOTE: does not perform validation. All validation should
      * be done prior to using the login method.
-     *
-     * @param User $user
      *
      * @throws Exception
      */
@@ -220,29 +217,19 @@ class AuthenticationBase
         $this->loginModel->rememberUser($userID, $selector, hash('sha256', $validator), $expires);
 
         // Save it to the user's browser in a cookie.
-        $appConfig = config('App');
-        $response  = service('response');
-
-        // Replace cookie config values from cookie.php file on new versions of CI (v4.4.0 and above) for BC.
-        if (version_compare(CodeIgniter::CI_VERSION, '4.3.8', '>')) {
-            $cookieConfig              = config('Cookie');
-            $appConfig->cookieDomain   = $cookieConfig->domain;
-            $appConfig->cookiePath     = $cookieConfig->path;
-            $appConfig->cookiePrefix   = $cookieConfig->prefix;
-            $appConfig->cookieSecure   = $cookieConfig->secure;
-            $appConfig->cookieHTTPOnly = $cookieConfig->httponly;
-        }
+        $cookieConfig = config('Cookie');
+        $response     = service('response');
 
         // Create the cookie
         $response->setCookie(
-            'remember',      							// Cookie Name
-            $token,                         			// Value
-            $this->config->rememberLength,  			// # Seconds until it expires
-            $appConfig->cookieDomain,
-            $appConfig->cookiePath,
-            $appConfig->cookiePrefix,
-            $appConfig->cookieSecure,                   // Only send over HTTPS?
-            true                    					// Hide from Javascript?
+            'remember',                    // Cookie Name
+            $token,                        // Value
+            $this->config->rememberLength, // # Seconds until it expires
+            $cookieConfig->domain,
+            $cookieConfig->path,
+            $cookieConfig->prefix,
+            $cookieConfig->secure,         // Only send over HTTPS?
+            true,                          // Hide from Javascript?
         );
     }
 
@@ -268,29 +255,60 @@ class AuthenticationBase
         // Save it to the user's browser in a cookie.
         helper('cookie');
 
-        $appConfig = config('App');
-
-        // Replace cookie config values from cookie.php file on new versions of CI (v4.4.0 and above) for BC.
-        if (version_compare(CodeIgniter::CI_VERSION, '4.3.8', '>')) {
-            $cookieConfig              = config('Cookie');
-            $appConfig->cookieDomain   = $cookieConfig->domain;
-            $appConfig->cookiePath     = $cookieConfig->path;
-            $appConfig->cookiePrefix   = $cookieConfig->prefix;
-            $appConfig->cookieSecure   = $cookieConfig->secure;
-            $appConfig->cookieHTTPOnly = $cookieConfig->httponly;
-        }
+        $cookieConfig = config('Cookie');
 
         // Create the cookie
         set_cookie(
-            'remember',      						// Cookie Name
-            $selector . ':' . $validator, 				// Value
-            (string) $this->config->rememberLength, // # Seconds until it expires
-            $appConfig->cookieDomain,
-            $appConfig->cookiePath,
-            $appConfig->cookiePrefix,
-            $appConfig->cookieSecure,               // Only send over HTTPS?
-            true                                    // Hide from Javascript?
+            'remember',                    // Cookie Name
+            $selector . ':' . $validator,  // Value
+            $this->config->rememberLength, // # Seconds until it expires
+            $cookieConfig->domain,
+            $cookieConfig->path,
+            $cookieConfig->prefix,
+            $cookieConfig->secure,         // Only send over HTTPS?
+            true,                          // Hide from Javascript?
         );
+    }
+
+    /**
+     * Returns the URL of the reset form for a user who has to
+     * change their password, making a new reset token if needed.
+     *
+     * Only call this right after the user has proven their password,
+     * as AuthController::attemptLogin() does. A session or a
+     * remember-me cookie must not be enough to get a new token,
+     * otherwise a stolen one could be used to change the password.
+     *
+     * The form only accepts the user's current reset token. That
+     * token can be missing (setting a password clears it, for
+     * example with the auth:set_password command) or expired (it
+     * is valid for Config\Auth::$resetTime). In that case a new
+     * token is made and saved first, so the user is not sent to a
+     * form they cannot submit.
+     *
+     * @throws Exception
+     */
+    public function passwordResetURL(User $user): string
+    {
+        if (! $this->hasUsableResetToken($user)) {
+            $user->generateResetHash();
+            $this->userModel->save($user);
+        }
+
+        return route_to('reset-password') . '?token=' . $user->reset_hash;
+    }
+
+    /**
+     * Whether the user has a reset token that the reset form
+     * will accept: one that is set and has not expired.
+     */
+    protected function hasUsableResetToken(User $user): bool
+    {
+        if (empty($user->reset_hash)) {
+            return false;
+        }
+
+        return $user->reset_expires === null || $user->reset_expires->getTimestamp() >= time();
     }
 
     /**

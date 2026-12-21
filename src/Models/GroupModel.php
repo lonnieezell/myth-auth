@@ -18,7 +18,8 @@ class GroupModel extends Model
         'description',
     ];
     protected $validationRules = [
-        'name'        => 'required|max_length[255]|is_unique[auth_groups.name,name,{name}]',
+        'id'          => 'permit_empty|is_natural_no_zero',
+        'name'        => 'required|max_length[255]|is_unique[auth_groups.name,id,{id}]',
         'description' => 'max_length[255]',
     ];
 
@@ -90,7 +91,7 @@ class GroupModel extends Model
     /**
      * Returns an array of all groups that a user is a member of.
      *
-     * @return array[]
+     * @return list<array>
      */
     public function getGroupsForUser(int $userId)
     {
@@ -110,7 +111,7 @@ class GroupModel extends Model
     /**
      * Returns an array of all users that are members of a group.
      *
-     * @return array[]
+     * @return list<array>
      */
     public function getUsersForGroup(int $groupId)
     {
@@ -210,7 +211,7 @@ class GroupModel extends Model
     public function fake(Generator &$faker)
     {
         return new Group([
-            'name'        => $faker->word,
+            'name'        => $faker->word . '-' . $faker->randomNumber(6, true),
             'description' => $faker->sentence,
         ]);
     }

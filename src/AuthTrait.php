@@ -2,21 +2,17 @@
 
 namespace Myth\Auth;
 
-use CodeIgniter\Router\Exceptions\RedirectException;
+use CodeIgniter\HTTP\Exceptions\RedirectException;
 
 trait AuthTrait
 {
     /**
      * Instance of Authentication Class
-     *
-     * @var null
      */
     public $authenticate;
 
     /**
      * Instance of Authorization class
-     *
-     * @var null
      */
     public $authorize;
 
@@ -36,8 +32,6 @@ trait AuthTrait
 
     /**
      * Verifies that a user is logged in
-     *
-     * @param string $uri
      *
      * @return bool
      *
@@ -116,8 +110,8 @@ trait AuthTrait
      * the user to the URI set in $url or the site root, and attempt
      * to set a status message.
      *
-     * @param int|int[]|string|string[] $permissions
-     * @param string                    $uri         The URI to redirect to on fail.
+     * @param int|list<int>|list<string>|string $permissions
+     * @param string                            $uri         The URI to redirect to on fail.
      *
      * @return bool
      *

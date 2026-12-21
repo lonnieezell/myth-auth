@@ -70,6 +70,18 @@ class LoginModel extends Model
     }
 
     /**
+     * Removes a single remember-me token.
+     *
+     * @return mixed
+     */
+    public function deleteRememberToken(string $selector)
+    {
+        return $this->db->table('auth_tokens')
+            ->where('selector', $selector)
+            ->delete();
+    }
+
+    /**
      * Removes all persistent login tokens (RememberMe) for a single user
      * across all devices they may have logged in with.
      *
