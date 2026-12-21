@@ -266,4 +266,60 @@ final class LoginTest extends AuthTestCase
         $this->assertNotSame('sel-keep:validator-keep', $cookie->getValue());
         $this->assertFalse($cookie->isExpired());
     }
+
+    /**
+     * A user who resets their password lands on the login form. After
+     * logging in they must not be sent back to the reset form, or to
+     * any other page of this library.
+     */
+    #[DataProvider('provideLoginFormDoesNotReturnToAuthPages')]
+    public function testLoginFormDoesNotReturnToAuthPages(string $previousPath)
+    {
+        $_SESSION['_ci_previous_url'] = site_url($previousPath);
+
+        $this->withUri(site_url('login'))
+            ->controller(AuthController::class)
+            ->execute('login');
+
+        $this->assertArrayNotHasKey('redirect_url', $_SESSION);
+    }
+
+    public static function provideLoginFormDoesNotReturnToAuthPages(): iterable
+    {
+        return [
+            'reset form' => ['reset-password?token=abc123'],
+            'forgot'     => ['forgot'],
+            'register'   => ['register'],
+            'login'      => ['login'],
+        ];
+    }
+
+    /**
+     * Any other previous page is still the place to return to.
+     */
+    public function testLoginFormReturnsToPreviousPage()
+    {
+        $_SESSION['_ci_previous_url'] = site_url('about');
+
+        $this->withUri(site_url('login'))
+            ->controller(AuthController::class)
+            ->execute('login');
+
+        $this->assertSame(site_url('about'), $_SESSION['redirect_url']);
+    }
+
+    /**
+     * A protected page saved by the login filter is kept.
+     */
+    public function testLoginFormKeepsPageSavedByFilter()
+    {
+        $_SESSION['redirect_url']     = site_url('dashboard');
+        $_SESSION['_ci_previous_url'] = site_url('reset-password');
+
+        $this->withUri(site_url('login'))
+            ->controller(AuthController::class)
+            ->execute('login');
+
+        $this->assertSame(site_url('dashboard'), $_SESSION['redirect_url']);
+    }
 }

@@ -69,8 +69,16 @@ class AuthController extends Controller
                 ->withCookies();
         }
 
-        // Set a return URL if none is specified.
-        $_SESSION['redirect_url'] = session('redirect_url') ?? previous_url();
+        // Set a return URL if none is specified, but never one of the
+        // pages of this library: a user who logs in right after
+        // resetting their password would be sent back to the reset form.
+        $redirectURL = session('redirect_url') ?? previous_url();
+
+        if (is_string($redirectURL) && ! $this->isAuthPage($redirectURL)) {
+            $_SESSION['redirect_url'] = $redirectURL;
+        } else {
+            unset($_SESSION['redirect_url']);
+        }
 
         // Display the login view.
         return $this->_render($this->config->views['login'], ['config' => $this->config]);
@@ -522,6 +530,26 @@ class AuthController extends Controller
         return redirect()
             ->route('login')
             ->with('message', lang('Auth.activationSuccess'));
+    }
+
+    /**
+     * Whether the URL points to one of the pages of this library
+     * (login, logout, register, activation, password reset).
+     * Such a page is no place to return to after logging in.
+     */
+    protected function isAuthPage(string $url): bool
+    {
+        $path = rtrim((string) parse_url($url, PHP_URL_PATH), '/');
+
+        foreach (array_keys($this->config->reservedRoutes) as $routeName) {
+            $route = route_to((string) $routeName);
+
+            if ($route !== false && $path === rtrim((string) parse_url(site_url($route), PHP_URL_PATH), '/')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
