@@ -46,7 +46,7 @@ final class RedirectCookiesTest extends AuthTestCase
     /**
      * @param class-string<FilterInterface> $filter
      */
-    #[DataProvider('provideFilters')]
+    #[DataProvider('provideRedirectToLoginDeletesExpiredRememberCookie')]
     public function testRedirectToLoginDeletesExpiredRememberCookie(string $filter)
     {
         $user = $this->createUser();
@@ -62,7 +62,7 @@ final class RedirectCookiesTest extends AuthTestCase
         $this->assertTrue($cookie->isExpired());
     }
 
-    public static function provideFilters(): iterable
+    public static function provideRedirectToLoginDeletesExpiredRememberCookie(): iterable
     {
         return [
             'login'      => [LoginFilter::class],
