@@ -1,12 +1,14 @@
 <?php
 
 use CodeIgniter\Config\Factories;
+use CodeIgniter\Cookie\Cookie;
 use CodeIgniter\I18n\Time;
 use CodeIgniter\Test\ControllerTestTrait;
 use Config\Services;
 use Config\Validation;
 use Myth\Auth\Authentication\Passwords\ValidationRules;
 use Myth\Auth\Controllers\AuthController;
+use Myth\Auth\Models\LoginModel;
 use Myth\Auth\Models\UserModel;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthTestCase;
@@ -213,5 +215,55 @@ final class LoginTest extends AuthTestCase
 
         $this->assertTrue($result->isRedirect());
         $this->assertArrayNotHasKey('logged_in', $_SESSION);
+    }
+
+    /**
+     * logout() deletes the remember-me cookie; the redirect
+     * must carry that to the browser.
+     */
+    public function testLogoutDeletesRememberCookie()
+    {
+        $user = $this->createUser(['active' => 1]);
+
+        $_SESSION['logged_in'] = $user->id;
+
+        $result = $this->withUri(site_url('logout'))
+            ->controller(AuthController::class)
+            ->execute('logout');
+
+        $this->assertTrue($result->isRedirect());
+
+        $cookie = $result->response()->getCookie('remember');
+        $this->assertInstanceOf(Cookie::class, $cookie);
+        $this->assertSame('', $cookie->getValue());
+        $this->assertTrue($cookie->isExpired());
+    }
+
+    /**
+     * A user remembered by the cookie who opens the login page is
+     * redirected; the renewed cookie must come with the redirect,
+     * or the browser keeps the old, no longer valid one.
+     */
+    public function testLoginPageKeepsRenewedRememberCookie()
+    {
+        $user = $this->createUser(['active' => 1]);
+        model(LoginModel::class)->rememberUser($user->id, 'sel-keep', hash('sha256', 'validator-keep'), date('Y-m-d H:i:s', time() + HOUR));
+
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', ['cookie' => ['remember' => 'sel-keep:validator-keep']]);
+        Services::injectMock('request', $request);
+
+        $result = $this->withUri(site_url('login'))
+            ->withRequest($request)
+            ->controller(AuthController::class)
+            ->execute('login');
+
+        $this->assertTrue($result->isRedirect());
+
+        $cookie = $result->response()->getCookie('remember');
+        $this->assertInstanceOf(Cookie::class, $cookie);
+        $this->assertStringStartsWith('sel-keep:', $cookie->getValue());
+        $this->assertNotSame('sel-keep:validator-keep', $cookie->getValue());
+        $this->assertFalse($cookie->isExpired());
     }
 }

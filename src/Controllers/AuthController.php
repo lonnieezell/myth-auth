@@ -63,8 +63,10 @@ class AuthController extends Controller
             $redirectURL = session('redirect_url') ?? site_url($this->config->landingRoute);
             unset($_SESSION['redirect_url']);
 
+            // check() may have renewed the remember-me cookie.
             return redirect()
-                ->to($redirectURL);
+                ->to($redirectURL)
+                ->withCookies();
         }
 
         // Set a return URL if none is specified.
@@ -145,7 +147,11 @@ class AuthController extends Controller
             $this->auth->logout();
         }
 
-        return redirect()->to(site_url('/'));
+        // logout() deletes the remember-me cookie on the shared response;
+        // a redirect is a new response, so the deletion has to be copied.
+        return redirect()
+            ->to(site_url('/'))
+            ->withCookies();
     }
 
     // --------------------------------------------------------------------
