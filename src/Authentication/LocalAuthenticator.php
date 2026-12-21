@@ -105,6 +105,16 @@ class LocalAuthenticator extends AuthenticationBase implements AuthenticatorInte
             return false;
         }
 
+        // The token has its own expiry, separate from the cookie's.
+        // An expired token is removed and must not log anyone in:
+        // refreshRemember() below would give it a new expiry.
+        if ($token->expires <= date('Y-m-d H:i:s')) {
+            $this->loginModel->deleteRememberToken($selector);
+            delete_cookie('remember');
+
+            return false;
+        }
+
         // Yay! We were remembered!
         $user = $this->userModel->find($token->user_id);
 
