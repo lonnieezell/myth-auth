@@ -1,5 +1,6 @@
 <?php
 
+use CodeIgniter\Config\Services;
 use CodeIgniter\Exceptions\HTTPExceptionInterface;
 use Myth\Auth\Exceptions\ExceptionInterface;
 use Myth\Auth\Exceptions\PermissionException;
@@ -42,16 +43,16 @@ final class AccessDeniedTest extends AuthTestCase
         $this->expectExceptionCode(403);
         $this->expectExceptionMessage(lang('Auth.notEnoughPrivilege'));
 
-        (new RoleFilter())->before(service('request'), ['admins']);
+        (new RoleFilter())->before(Services::request(), ['admins']);
     }
 
     public function testRoleFilterWithGroupPasses()
     {
         $user = $this->loginNewUser();
-        $this->createGroup(['name' => 'admins']);
-        service('authorization')->addUserToGroup($user->id, 'admins');
+        $group = $this->createGroup(['name' => 'admins']);
+        $this->groups->addUserToGroup($user->id, $group->id);
 
-        $this->assertNull((new RoleFilter())->before(service('request'), ['admins']));
+        $this->assertNull((new RoleFilter())->before(Services::request(), ['admins']));
     }
 
     public function testPermissionFilterWithoutPermissionThrows403()
@@ -63,7 +64,7 @@ final class AccessDeniedTest extends AuthTestCase
         $this->expectExceptionCode(403);
         $this->expectExceptionMessage(lang('Auth.notEnoughPrivilege'));
 
-        (new PermissionFilter())->before(service('request'), ['manage-users']);
+        (new PermissionFilter())->before(Services::request(), ['manage-users']);
     }
 
     /**
