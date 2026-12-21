@@ -21,7 +21,8 @@ class PermissionFilter extends BaseFilter implements FilterInterface
         if (! $this->authenticate->check()) {
             session()->set('redirect_url', current_url());
 
-            return redirect($this->reservedRoutes['login']);
+            // check() may have deleted an expired remember-me cookie.
+            return redirect($this->reservedRoutes['login'])->withCookies();
         }
 
         if (empty($arguments)) {
@@ -40,7 +41,7 @@ class PermissionFilter extends BaseFilter implements FilterInterface
                 $redirectURL = session('redirect_url') ?? route_to($this->landingRoute);
                 unset($_SESSION['redirect_url']);
 
-                return redirect()->to($redirectURL)->with('error', lang('Auth.notEnoughPrivilege'));
+                return redirect()->to($redirectURL)->withCookies()->with('error', lang('Auth.notEnoughPrivilege'));
             }
 
             throw PermissionException::forNotEnoughPrivilege();
