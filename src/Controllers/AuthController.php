@@ -411,10 +411,11 @@ class AuthController extends Controller
             ->where('reset_hash', $this->request->getPost('token'))
             ->first();
 
+        // The code is wrong or was already used, or the email does not match.
         if (null === $user) {
             return redirect()
                 ->back()
-                ->with('error', lang('Auth.forgotNoUser'));
+                ->with('error', lang('Auth.resetTokenInvalid'));
         }
 
         // Reset token still valid?
