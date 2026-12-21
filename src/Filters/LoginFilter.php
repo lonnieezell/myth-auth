@@ -29,7 +29,8 @@ class LoginFilter extends BaseFilter implements FilterInterface
         if (! $this->authenticate->check()) {
             session()->set('redirect_url', current_url());
 
-            return redirect($this->reservedRoutes['login']);
+            // check() may have deleted an expired remember-me cookie.
+            return redirect($this->reservedRoutes['login'])->withCookies();
         }
     }
 
