@@ -9,8 +9,10 @@ use Myth\Auth\Config\Auth as AuthConfig;
 
 // Myth:Auth routes file.
 $routes->group('', ['namespace' => 'Myth\Auth\Controllers'], static function ($routes) {
+    /** @var AuthConfig $config */
+    $config = config('Auth');
+
     // Load the reserved routes from Auth.php
-    $config         = config(AuthConfig::class);
     $reservedRoutes = $config->reservedRoutes;
 
     // Login/out

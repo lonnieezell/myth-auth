@@ -379,4 +379,18 @@ class Auth extends BaseConfig
      * @var int
      */
     public $resetTime = 3600;
+
+    /**
+     * The library needs every key of these lists, but an application may
+     * set only the ones it changes. Missing keys get their default value.
+     */
+    public function __construct()
+    {
+        $defaults = get_class_vars(self::class);
+
+        $this->reservedRoutes += $defaults['reservedRoutes'];
+        $this->views += $defaults['views'];
+
+        parent::__construct();
+    }
 }

@@ -62,7 +62,7 @@ class Services extends BaseService
             return self::getSharedInstance('passwords', $config);
         }
 
-        return new PasswordValidator($config ?? config(AuthConfig::class));
+        return new PasswordValidator($config ?? config('Auth'));
     }
 
     /**
@@ -74,7 +74,7 @@ class Services extends BaseService
             return self::getSharedInstance('activator', $config);
         }
 
-        $config ??= config(AuthConfig::class);
+        $config ??= config('Auth');
         $class = $config->requireActivation ?? UserActivator::class;
 
         /** @var class-string<ActivatorInterface> $class */
@@ -90,7 +90,7 @@ class Services extends BaseService
             return self::getSharedInstance('resetter', $config);
         }
 
-        $config ??= config(AuthConfig::class);
+        $config ??= config('Auth');
         $class = $config->activeResetter ?? EmailResetter::class;
 
         /** @var class-string<ResetterInterface> $class */
