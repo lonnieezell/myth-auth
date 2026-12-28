@@ -12,7 +12,10 @@ abstract class BaseFilter
     protected $landingRoute;
 
     /**
-     * Reserved Routes
+     * Names of the reserved routes, for route_to() and redirect().
+     * These are not the addresses, which can be changed in Config\Auth.
+     *
+     * @var array<string, string>
      */
     protected $reservedRoutes;
 
@@ -32,11 +35,15 @@ abstract class BaseFilter
     public function __construct()
     {
         // Load the Auth config, for constructor only!!!
-        $config = config(AuthConfig::class);
+        /** @var AuthConfig $config */
+        $config = config('Auth');
+
+        // The keys are the names of the routes, the values are their addresses
+        $routeNames = array_keys($config->reservedRoutes);
 
         // Load the routes
         $this->landingRoute   = $config->landingRoute;
-        $this->reservedRoutes = $config->reservedRoutes;
+        $this->reservedRoutes = array_combine($routeNames, $routeNames);
 
         // Load the authenticate service
         $this->authenticate = service('authentication');

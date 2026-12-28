@@ -14,7 +14,6 @@ use Myth\Auth\Authorization\GroupModel;
 use Myth\Auth\Authorization\PermissionModel;
 use Myth\Auth\Config\Auth as AuthConfig;
 use Myth\Auth\Models\LoginModel;
-use Myth\Auth\Models\UserModel;
 
 class Services extends BaseService
 {
@@ -24,11 +23,12 @@ class Services extends BaseService
             return self::getSharedInstance('authentication', $lib, $userModel, $loginModel);
         }
 
-        $userModel ??= model(UserModel::class);
+        /** @var AuthConfig $config */
+        $config = config('Auth');
+
+        $userModel ??= model($config->userProvider);
         $loginModel ??= model(LoginModel::class);
 
-        /** @var AuthConfig $config */
-        $config   = config('Auth');
         $class    = $config->authenticationLibs[$lib];
         $instance = new $class($config);
 
@@ -46,7 +46,7 @@ class Services extends BaseService
 
         $groupModel ??= model(GroupModel::class);
         $permissionModel ??= model(PermissionModel::class);
-        $userModel ??= model(UserModel::class);
+        $userModel ??= model(config('Auth')->userProvider);
 
         $instance = new FlatAuthorization($groupModel, $permissionModel); // @phpstan-ignore-line
 
@@ -62,7 +62,7 @@ class Services extends BaseService
             return self::getSharedInstance('passwords', $config);
         }
 
-        return new PasswordValidator($config ?? config(AuthConfig::class));
+        return new PasswordValidator($config ?? config('Auth'));
     }
 
     /**
@@ -74,7 +74,7 @@ class Services extends BaseService
             return self::getSharedInstance('activator', $config);
         }
 
-        $config ??= config(AuthConfig::class);
+        $config ??= config('Auth');
         $class = $config->requireActivation ?? UserActivator::class;
 
         /** @var class-string<ActivatorInterface> $class */
@@ -90,7 +90,7 @@ class Services extends BaseService
             return self::getSharedInstance('resetter', $config);
         }
 
-        $config ??= config(AuthConfig::class);
+        $config ??= config('Auth');
         $class = $config->activeResetter ?? EmailResetter::class;
 
         /** @var class-string<ResetterInterface> $class */

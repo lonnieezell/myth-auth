@@ -27,7 +27,8 @@ class ActivateUser extends BaseCommand
 
         $type = filter_var($identity, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
-        $userModel = new UserModel();
+        /** @var UserModel $userModel */
+        $userModel = model(config('Auth')->userProvider);
         $user      = $userModel->where($type, $identity)->first();
 
         if (! $user) {

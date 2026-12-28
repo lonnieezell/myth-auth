@@ -42,7 +42,9 @@ class CreateUser extends BaseCommand
         $user = new User($row);
         $user->forcePasswordReset();
 
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model(config('Auth')->userProvider);
+
         if ($userId = $users->insert($user)) {
             CLI::write(lang('Auth.registerCLI', [$row['username'], $userId]), 'green');
         } else {

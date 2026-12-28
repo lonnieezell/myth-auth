@@ -158,4 +158,3 @@ parameters:
       - Myth\Auth\Authorization\GroupModel
       - Myth\Auth\Authorization\PermissionModel
       - Myth\Auth\Models\LoginModel
-      - Myth\Auth\Models\UserModel

@@ -68,6 +68,19 @@ class Auth extends BaseConfig
 
     /**
      * --------------------------------------------------------------------
+     * User Provider
+     * --------------------------------------------------------------------
+     *
+     * The model that loads and saves the users. To use your own model,
+     * extend the UserModel of this library and set the class name here,
+     * i.e. $userProvider = 'App\Models\UserModel'.
+     *
+     * @var string Name of the model class
+     */
+    public $userProvider = 'Myth\Auth\Models\UserModel';
+
+    /**
+     * --------------------------------------------------------------------
      * Views used by Auth Controllers
      * --------------------------------------------------------------------
      *
@@ -379,4 +392,18 @@ class Auth extends BaseConfig
      * @var int
      */
     public $resetTime = 3600;
+
+    /**
+     * The library needs every key of these lists, but an application may
+     * set only the ones it changes. Missing keys get their default value.
+     */
+    public function __construct()
+    {
+        $defaults = get_class_vars(self::class);
+
+        $this->reservedRoutes += $defaults['reservedRoutes'];
+        $this->views += $defaults['views'];
+
+        parent::__construct();
+    }
 }

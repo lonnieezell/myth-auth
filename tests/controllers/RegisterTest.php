@@ -125,6 +125,42 @@ final class RegisterTest extends AuthTestCase
         ]);
     }
 
+    /**
+     * The password rules come from the application's own Config\Auth.
+     */
+    public function testAttemptRegisterUsesPasswordRulesOfApplication()
+    {
+        // Long enough for the library (8), too short for the application (40)
+        $data = [
+            'username'     => 'Joe Cool',
+            'email'        => 'jc@example.com',
+            'password'     => 'xaH96AhjglK',
+            'pass_confirm' => 'xaH96AhjglK',
+        ];
+        $globals = [
+            'request' => $data,
+            'post'    => $data,
+        ];
+
+        $request = service('request', null, false);
+        $this->setPrivateProperty($request, 'globals', $globals);
+
+        $config = new class () extends Auth {
+            public $minimumPasswordLength = 40;
+            public $requireActivation;
+        };
+        Factories::injectMock('Config', 'Auth', $config);
+
+        $result = $this->withUri(site_url('register'))
+            ->withRequest($request)
+            ->controller(AuthController::class)
+            ->execute('attemptRegister');
+
+        $this->assertTrue($result->isRedirect());
+        $this->assertArrayHasKey('password', $_SESSION['errors']);
+        $this->dontSeeInDatabase('users', ['email' => $data['email']]);
+    }
+
     public function testAttemptRegisterCreatesUserWithDefaultGroup()
     {
         // Set form input
