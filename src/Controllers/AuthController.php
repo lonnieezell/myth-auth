@@ -203,7 +203,8 @@ class AuthController extends Controller
                 ->with('error', lang('Auth.registerDisabled'));
         }
 
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model($this->config->userProvider);
 
         // Validate basics first since some password rules rely on these fields
         $rules = config('Validation')->registrationRules ?? [
@@ -319,7 +320,8 @@ class AuthController extends Controller
                 ->with('errors', $this->validator->getErrors());
         }
 
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model($this->config->userProvider);
 
         $user = $users->where('email', $this->request->getPost('email'))->first();
 
@@ -383,7 +385,8 @@ class AuthController extends Controller
                 ->with('error', lang('Auth.forgotDisabled'));
         }
 
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model($this->config->userProvider);
 
         // First things first - log the reset attempt.
         $users->logResetAttempt(
@@ -446,7 +449,8 @@ class AuthController extends Controller
      */
     public function activateAccount()
     {
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model($this->config->userProvider);
 
         // First things first - log the activation attempt.
         $users->logActivationAttempt(
@@ -505,7 +509,8 @@ class AuthController extends Controller
         $login = urldecode($this->request->getGet('login'));
         $type  = filter_var($login, FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
 
-        $users = model(UserModel::class);
+        /** @var UserModel $users */
+        $users = model($this->config->userProvider);
 
         $user = $users->where($type, $login)
             ->where('active', 0)

@@ -68,6 +68,19 @@ class Auth extends BaseConfig
 
     /**
      * --------------------------------------------------------------------
+     * User Provider
+     * --------------------------------------------------------------------
+     *
+     * The model that loads and saves the users. To use your own model,
+     * extend the UserModel of this library and set the class name here,
+     * i.e. $userProvider = 'App\Models\UserModel'.
+     *
+     * @var string Name of the model class
+     */
+    public $userProvider = 'Myth\Auth\Models\UserModel';
+
+    /**
+     * --------------------------------------------------------------------
      * Views used by Auth Controllers
      * --------------------------------------------------------------------
      *
