@@ -44,8 +44,10 @@ trait AuthTestTrait
             throw new RuntimeException('Unable to create user: ' . $error);
         }
 
-        // Look the user up using Model Factory in case it is overridden in App
-        $user = model(UserModel::class)->find($userId);
+        // Look the user up with the application's own model, if it has one
+        /** @var UserModel $users */
+        $users = model(config('Auth')->userProvider);
+        $user  = $users->find($userId);
 
         if ($login) {
             $auth = Services::authentication();

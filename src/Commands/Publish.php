@@ -74,6 +74,13 @@ class Publish extends BaseCommand
      */
     protected $entityPublished = false;
 
+    /**
+     * Whether the Models were published for local use.
+     *
+     * @var bool
+     */
+    protected $modelsPublished = false;
+
     // --------------------------------------------------------------------
 
     /**
@@ -97,6 +104,7 @@ class Publish extends BaseCommand
         // Models
         if (CLI::prompt('Publish Models?', ['y', 'n']) === 'y') {
             $this->publishModels();
+            $this->modelsPublished = true;
         }
 
         // Controller
@@ -143,6 +151,8 @@ class Publish extends BaseCommand
 
             $this->writeFile("Models/{$model}.php", $content);
         }
+
+        CLI::write('  The library uses the UserModel that is set in `$userProvider` in Config/Auth.php.', 'blue');
     }
 
     protected function publishEntities()
@@ -247,6 +257,12 @@ class Publish extends BaseCommand
         if ($this->viewsPublished) {
             $namespace = defined('APP_NAMESPACE') ? APP_NAMESPACE : 'App';
             $content   = str_replace('Myth\Auth\Views', $namespace . '\Views\Auth', $content);
+        }
+
+        // use the published UserModel?
+        if ($this->modelsPublished) {
+            $namespace = defined('APP_NAMESPACE') ? APP_NAMESPACE : 'App';
+            $content   = str_replace('Myth\Auth\Models\UserModel', $namespace . '\Models\UserModel', $content);
         }
 
         $this->writeFile('Config/Auth.php', $content);
