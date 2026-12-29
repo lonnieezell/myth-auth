@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-_Not released yet._
+Released December 29, 2026
 
 Version 2.0 brings Myth:Auth up to date with CodeIgniter 4.7 and PHP 8.2+, and fixes several bugs that were
 found while testing it on a live site. To upgrade an existing application, follow
