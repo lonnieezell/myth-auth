@@ -73,9 +73,12 @@ For other databases, see the CodeIgniter
 php spark migrate --all
 ```
 
-> **Warning:** The migration creates a table named `users`. If your database already has a table with this name, the
-> migration stops with an error. Use an empty database to try the package. Moving existing users to Myth:Auth is not
-> covered here.
+> **Warning:** The package needs its own table named `users`. If your database already has a table with this name, the
+> migration does not change it. It then stops with an error, or it finishes but registration does not work. Use an empty
+> database to try the package. Moving existing users to Myth:Auth is not covered here.
+>
+> Never run `php spark migrate:rollback` or `migrate:refresh` in such a database: they delete the `users` table, even if
+> it is your own.
 
 ### 3. Add the password rule
 
@@ -168,11 +171,11 @@ To allow only some groups of users, see [Restricting by Route](usage.md#restrict
 |---|---|
 | `"strong_password" is not a valid rule` | Add the password rule, see [step 3](#3-add-the-password-rule) |
 | Table `users` doesn't exist | Create the tables, see [step 2](#2-create-the-tables) |
-| Table `users` already exists | Your database has its own `users` table. To try the package, use an empty database. Do not rename or delete your table: your application still needs it |
+| `Can't create table ... auth_tokens`, or `Unknown column` in the table `users` | Your database has its own `users` table. To try the package, use an empty database. Do not rename or delete your table: your application still needs it |
 | "This user account is not yet activated" | Open the link in the email, or run `php spark auth:activate_user user@example.com` |
-| "Sorry, we encountered an issue sending the email" | Check **app/Config/Email.php**. The user is already created, so do not register again: activate the account with the command above |
+| "Failed to send activation message to: ..." | Check **app/Config/Email.php**. The user is already created, so do not register again: activate the account with the command above |
 | `"login" filter must have a matching alias defined` | Add the alias in **app/Config/Filters.php** |
-| `Type of Config\Auth::$... must not be defined` | Remove the type from the property: `public $requireActivation`, not `public ?string $requireActivation` |
+| `Type of Config\Auth::$... must not be defined` or `must be omitted` | Remove the type from the property: `public $requireActivation`, not `public ?string $requireActivation` |
 | Page not found at `/register` | Run `php spark routes`. If `register` is not in the list, the package is not found: check the installation |
 
 ## Next steps
