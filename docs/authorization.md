@@ -4,7 +4,7 @@ A Flat RBAC authorization library is included. It provides a simple method to gr
 more roles, create and assign permissions to the roles, and restrict users from gaining access to content they're not allowed to.
 
 This guide describes the libraries and methods involved with group and permissions management, as well as actions to use 
-with users for low-level security. While the class can easily be used on it's own, you are encouraged to use the 
+with users for low-level security. While the class can easily be used on its own, you are encouraged to use the 
 [Auth Trait](auth_trait.md) on your controllers to provide several Authentication and Authorization convenience methods.
 
 ## Authorization Service
@@ -13,20 +13,52 @@ You can get an instance of the authorization library using the provided Services
 detected by CodeIgniter. 
 
 ```php
-    $authorize = $auth = service('authorization');
+    $authorize = service('authorization');
 ```
 
 Once you have this service, you have full access to all of the methods described below.
 
 ## Configuration
-There is only one configuration option: which Authorization library to use. Myth:Auth only ships one, FlatAuthorization, 
-which implements a Flat RBAC authentication system. You can create new libraries by extending the 
-`Myth\Auth\Authorization\AuthorizeInterface`.
-
-The config value sits in your `Config/Auth.php` configuration file.
+Myth:Auth ships one authorization library, `Myth\Auth\Authorization\FlatAuthorization`, which implements a Flat RBAC 
+system, and the `authorization` service always returns it. To use your own library, create a class that implements 
+`Myth\Auth\Authorization\AuthorizeInterface`, and override the service in your application's 
+**app/Config/Services.php**. Keep the same parameters as `Myth\Auth\Config\Services::authorization()`, because 
+the package's class extends yours and `Myth\Auth\Test\AuthTestTrait` calls the service with them:
 
 ```php
-	$config['auth.authorize_lib'] = '\Myth\Auth\FlatAuthorization';
+	public static function authorization(
+		?\CodeIgniter\Model $groupModel = null,
+		?\CodeIgniter\Model $permissionModel = null,
+		?\CodeIgniter\Model $userModel = null,
+		bool $getShared = true
+	) {
+		if ($getShared) {
+			return static::getSharedInstance('authorization', $groupModel, $permissionModel, $userModel);
+		}
+
+		return new \App\Authorization\MyAuthorization();
+	}
+```
+
+## Ways to Check Access
+The same check can be made in several places. Pick the one that fits where you are:
+
+| Where | Group | Permission | With several values |
+|---|---|---|---|
+| Route or URI pattern ([filters](usage.md#restricting-by-route)) | `role:admins,moderators` | `permission:blog.view,blog.edit` | any group; **all** permissions |
+| Controller ([Auth Trait](auth_trait.md)) | `$this->restrictToGroups([...])` | `$this->restrictWithPermissions([...])` | any group; **any** permission |
+| Views and other code ([helper](usage.md#helper-functions)) | `in_groups([...])` | `has_permission('...')` | any group; one permission |
+| Any user, by ID (this service) | `$authorize->inGroup([...], $userId)` | `$authorize->hasPermission('...', $userId)` | any group; one permission |
+| A `User` entity | `$user->getRoles()` | `$user->can('...')` | see below |
+
+The first three check the current user. The filters and the Auth Trait also stop the request when access is denied; the 
+others only return the result.
+
+`$user->can()` takes a permission name, not an ID. `$user->getRoles()` and `$user->getPermissions()` return arrays 
+of `id => name`, with the names in lower case:
+
+```php
+	if (in_array('admins', $user->getRoles(), true)) {...}
 ```
 
 # The Library API
@@ -58,11 +90,14 @@ expressed as either the group's ID or the name of the group.
 	$authorize->inGroup(['admin', 'moderators'], $userId);
 ```
 
-When checking multiple groups it only checks if the user belongs to one of the groups, not all of them. In other words, it's an OR query, not and AND query.
+When checking multiple groups it only checks if the user belongs to one of the groups, not all of them. In other words, it's an OR query, not an AND query.
+
+> **Tip:** Use group names where you can. IDs are compared strictly, including their type, so whether an ID matches depends on 
+whether your database driver returns `group_id` as an integer or as a string.
 
 ### hasPermission()
-If you need to check if a user belongs to any group that has a certain permission, than you can use the `hasPermision()` method. 
-The first parameter is the permission. It can be either be its ID or its name. The second parameter is the userId to check 
+If you need to check if a user has a certain permission, either directly or through one of their groups, then you can use the 
+`hasPermission()` method. The first parameter is the permission. It can be either its ID or its name. The second parameter is the userId to check 
 against.
 
 ```php
@@ -82,6 +117,13 @@ the group ID or the name of the group.
 	$authorize->addUserToGroup($userId, 'moderators');
 ```
 
+New users can also be added to a group while they are created:
+
+- `$userModel->withGroup('guests')->insert($data)` adds the user to the group after the insert.
+- `$defaultUserGroup` in `Config/Auth.php` does the same for everyone who registers through the registration form.
+
+The group must already exist. These two ways do not trigger the [group events](events.md#authorization).
+
 ### removeUserFromGroup()
 Removes a user from a single group. The first parameter is the user id. The second parameter is the group. The group can 
 be either the group ID or the group's name.
@@ -91,8 +133,26 @@ be either the group ID or the group's name.
 	$authorize->removeUserFromGroup($userId, 'moderators');
 ```
 
+To remove a user from all groups at once, use the model:
+
+```php
+	model(\Myth\Auth\Models\GroupModel::class)->removeUserFromAllGroups($userId);
+```
+
 ### usersInGroup()
-Lists all users in a single group. The group must already exist. The only parameter is the group you want to list, which can be its ID or name. The data return is an array of user array rows. 
+Lists all users in a single group. The group must already exist. The only parameter is the group you want to list, which can be its ID or name. It returns an array of users, each of them an array.
+
+```php
+	$users = $authorize->usersInGroup('moderators');
+```
+
+### groupPermissions()
+Lists all permissions of a single group. The group must already exist. The only parameter is the group, which can be its 
+ID or name. It returns an array in the format `permission ID => permission`.
+
+```php
+	$permissions = $authorize->groupPermissions('moderators');
+```
 
 ### addPermissionToGroup()
 Adds a permission to a single group. The permission must already exist. The first parameter is the permission. 
@@ -137,11 +197,36 @@ The second parameter is the user ID. The permission may be either the permission
 ```
 
 ### doesUserHavePermission()
-Checks a user to see if they have a private permission. The first parameter is the `userId`. The second parameter is 
+Checks a user to see if they have a permission, either a private one or one granted by their groups. The first parameter is the `userId`. The second parameter is 
 the permission. The permission may be either the permission ID or the name of the permission. Returns either `true` or `false`.
 
-This is called automatically by the `hasPermission()` method, so you don't need to call it again if you are using that 
-method, or the `restrictWithPermissions()` method in the Auth Trait.
+The result is the same as that of `hasPermission()`; only the order of the parameters differs. You don't need to call it 
+if you are using that method, or the `restrictWithPermissions()` method in the Auth Trait.
+
+### error()
+Returns the error of the last call that failed, as a string or an array of validation messages, or `null`.
+
+```php
+	if (! $authorize->createGroup('admins')) {
+		$errors = $authorize->error();
+	}
+```
+
+## Caching
+The groups and permissions of a user are cached for 300 seconds, using your application's cache settings. The cache of a 
+user is cleared when they are added to or removed from a group, and when their private permissions change.
+
+It is **not** cleared when you add a permission to a group, remove one from it, or delete a group or a permission. Users of 
+that group may keep their old permissions for up to 300 seconds. To apply the change at once, clear the cache of the 
+affected users:
+
+```php
+	$authorize->removePermissionFromGroup('blog.posts.manage', 'moderators');
+
+	foreach ($authorize->usersInGroup('moderators') as $user) {
+		cache()->delete("{$user['id']}_permissions");
+	}
+```
 
 ## Groups
 We refer to our Roles as Groups because we do not enforce the concept of a role. Groups are simply collections of 
@@ -149,12 +234,12 @@ users that have a set of permissions assigned to them. While it makes natural se
 use them for any other purpose that you needed to. You could group beta testers into a `beta` group, for example.
 
 ### group()
-Grabs the details about a single group. The only parameter is the group, which can be either the ID or it's name. 
-It returns an object straight from the database.
+Grabs the details about a single group. The only parameter is the group, which can be either the ID or its name. 
+It returns an object straight from the database, or `null` if there is no such group.
 
 ```php
 	$group = $authorize->group($group_id);
-		or
+	// or
 	$group = $authorize->group('moderators');
 
 	// Returns a standard object with the `id`, `name` and `description`.
@@ -170,7 +255,8 @@ Grabs the details about all groups in the system. Returns an array of group obje
 ### createGroup()
 Creates a new group. The first parameter is the name of the group. The second (optional) parameter is the description.
 
-Returns the ID of the newly created group, or `false` if it ran into errors.
+Returns the ID of the newly created group, or `false` if it ran into errors. The name must be unique.
+From the command line you can use [auth:create_group](commands.md#create-group).
 
 ```php
 	$id = $authorize->createGroup('admins', 'Site Administrators with god-like powers.');
@@ -201,20 +287,23 @@ your module or library that this is for. If I were writing a blog module, I migh
 `myth.blog.managePosts`. Or `blog.posts.manage`.
 
 ### permission()
-Returns the details about a single permission as an object straight from the database. The only parameter is the 
-permission itself. It can be either the ID or the name.
+Returns the details about a single permission as an array straight from the database, or `null` if there is no such 
+permission. The only parameter is the permission itself. It can be either the ID or the name.
 
 ```php
 	$permission = $authorize->permission('blog.posts.manage');
-	$permissions = $authorize->permission(12);
+	$permission = $authorize->permission(12);
+
+	echo $permission['name'];
 ```
 
 ### permissions()
-Returns an array of all of the permissions in the system. There are no parameters.
+Returns an array of all of the permissions in the system, each of them an array. There are no parameters.
 
 ### createPermission()
-Creates a new permissions without assigning it to any group. The first parameter is the name of the permission. 
-The second parameter is the description. Returns the ID of the new permission, or `false` on failure.
+Creates a new permission without assigning it to any group. The first parameter is the name of the permission. 
+The second parameter is the description. Returns the ID of the new permission, or `false` on failure. 
+The name must be unique.
 
 ```php
 	$id = $authorize->createPermission('blog.posts.manage', 'Allows a user to create, edit, and delete blog posts.');

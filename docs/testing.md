@@ -10,17 +10,27 @@ Fakers are `Model` extensions pre-configured to generate random Entities to be u
 CodeIgniter's `Fabricator` class. These are very handy during testing if you want to create
 an object on-the-fly:
 
-```
+```php
 use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use Myth\Auth\Test\Fakers\PermissionFaker;
 use Myth\Auth\Test\Fakers\UserFaker;
 
-class AuthTest extends CIUnitTestCase
+final class AuthTest extends CIUnitTestCase
 {
-	public testUserCanFoo
+	use DatabaseTestTrait;
+
+	// Run the migrations of all namespaces, including Myth\Auth
+	protected $namespace;
+
+	public function testUserCanFoo(): void
 	{
 		helper('test');
 
 		$user = fake(UserFaker::class);
+		fake(PermissionFaker::class, ['name' => 'foo']);
+
+		service('authorization')->addPermissionToUser('foo', $user->id);
 
 		$this->assertTrue($user->can('foo'));
 	}
@@ -30,21 +40,25 @@ class AuthTest extends CIUnitTestCase
 The following Fakers are available, corresponding to library models:
 * `GroupFaker`
 * `PermissionFaker`
-* `UserFaker`.
+* `UserFaker`
+
+Users made by `UserFaker` are not activated. They get a random password, unless you pass your own:
+`fake(UserFaker::class, ['password' => 'secret'])`.
 
 ## AuthTestTrait
 
 A trait you may add to your Test Case that provides some convenience methods that are
 particularly useful during Feature Testing.
 
-> Tip: Because these method require no parameters you may add them to your Test Case's `$setUpMethods` for automated execution
+> Tip: Because these methods require no parameters you may add them to your Test Case's `$setUpMethods` for automated execution
 
 **createAuthUser(bool $login = true, array $overrides = []): User**
 
-Creates a new random `User` from the `UserFaker` and any `$overrides` data provided.
-If `$login` is true (default) it will log in the new user. Returns the new `User` entity.
+Creates a new random, activated `User` from the `UserFaker` and any `$overrides` data provided.
+If `$login` is true (default) it will log in the new user. Returns the new `User` entity, loaded with your own
+[user model](extending.md#the-user-model) if you have set one.
 
 **resetAuthServices()**
 
-Resets the Authentication and Authorization services. Particularly handy to make sure all
-auth data is cleared between test calls.
+Resets the Authentication and Authorization services and clears `$_SESSION`. Particularly handy to
+make sure all auth data is cleared between test calls.
