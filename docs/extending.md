@@ -11,7 +11,10 @@ appropriate docs for each component:
 
 This library is intentionally slim on user identifying information, having only the fields necessary for
 authentication and authorization. You will likely want to add fields like a user's name or phone number,
-which you can do by creating your own migration with these fields.
+which you can do by creating your own migration with these fields. The [example](#example) below shows all the steps.
+
+> **Warning:** Do not add your fields to a copy of the library's migration, made with `php spark auth:publish`. In a
+> database where the `users` table already exists, that migration does not add them. Use a separate migration.
 
 ## Models
 
