@@ -17,6 +17,7 @@ See [docs/_changes.md](docs/_changes.md) for the highlights and the upgrade guid
 - Do not return to the library's own pages after login [\#639](https://github.com/lonnieezell/myth-auth/pull/639) ([manageruz](https://github.com/manageruz))
 - Say that the reset code is invalid, not that the user is unknown [\#640](https://github.com/lonnieezell/myth-auth/pull/640) ([manageruz](https://github.com/manageruz))
 - Use the application's own Config\Auth and user model; test on PHP 8.5 [\#643](https://github.com/lonnieezell/myth-auth/pull/643) ([manageruz](https://github.com/manageruz))
+- Stop the migration when another `users` table exists [\#644](https://github.com/lonnieezell/myth-auth/pull/644) ([manageruz](https://github.com/manageruz))
 
 **Merged pull requests:**
 
