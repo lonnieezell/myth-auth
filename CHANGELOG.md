@@ -1,6 +1,6 @@
 # Changelog
 
-## [v2.0.0](https://github.com/lonnieezell/myth-auth/tree/v2.0.0) (unreleased)
+## [v2.0.0](https://github.com/lonnieezell/myth-auth/tree/v2.0.0) (2026-12-29)
 
 [Full Changelog](https://github.com/lonnieezell/myth-auth/compare/v1.2.1...v2.0.0)
 
