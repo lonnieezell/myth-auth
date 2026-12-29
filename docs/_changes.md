@@ -59,6 +59,9 @@ Bugs Fixed:
 - On PHP 8.4 the password was re-hashed on every login. `Password::needsRehash()` now compares with the
   `Config\Auth` hash settings.
 - The migration's `down()` method failed when a `DBPrefix` was set.
+- The migration silently skipped a `users` table of another application, and a later `php spark migrate:rollback` deleted
+  that table. The migration now stops with an error, before it creates anything, when the table does not have the fields
+  that the library needs.
 - A used or invalid password reset link said "Unable to locate a user with that email". It now says that
   the reset code is invalid or has already been used.
 - A user created with `auth:create_user` and given a password with `auth:set_password` was stuck on the
