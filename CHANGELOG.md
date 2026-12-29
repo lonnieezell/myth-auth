@@ -1,5 +1,34 @@
 # Changelog
 
+## [v2.0.0](https://github.com/lonnieezell/myth-auth/tree/v2.0.0) (2026-12-29)
+
+[Full Changelog](https://github.com/lonnieezell/myth-auth/compare/v1.2.1...v2.0.0)
+
+See [docs/_changes.md](docs/_changes.md) for the highlights and the upgrade guide.
+
+**Breaking changes:**
+
+- CodeIgniter 4.7 / PHP 8.2+ support (for future 2.0.0 release) [\#636](https://github.com/lonnieezell/myth-auth/pull/636) ([manageruz](https://github.com/manageruz))
+
+**Fixed bugs:**
+
+- Denied access now returns 403 Forbidden instead of a misleading 500 Internal Server Error [\#637](https://github.com/lonnieezell/myth-auth/pull/637) ([manageruz](https://github.com/manageruz))
+- Send remember-me cookie changes with redirects [\#638](https://github.com/lonnieezell/myth-auth/pull/638) ([manageruz](https://github.com/manageruz))
+- Do not return to the library's own pages after login [\#639](https://github.com/lonnieezell/myth-auth/pull/639) ([manageruz](https://github.com/manageruz))
+- Say that the reset code is invalid, not that the user is unknown [\#640](https://github.com/lonnieezell/myth-auth/pull/640) ([manageruz](https://github.com/manageruz))
+- Use the application's own Config\Auth and user model; test on PHP 8.5 [\#643](https://github.com/lonnieezell/myth-auth/pull/643) ([manageruz](https://github.com/manageruz))
+- Stop the migration when another `users` table exists [\#644](https://github.com/lonnieezell/myth-auth/pull/644) ([manageruz](https://github.com/manageruz))
+
+**Merged pull requests:**
+
+- Fix dead CodeIgniter user guide links in README [\#641](https://github.com/lonnieezell/myth-auth/pull/641) ([abdelrahmanwesamgad](https://github.com/abdelrahmanwesamgad))
+
+**Closed issues:**
+
+- Deprecated Rector Class [\#586](https://github.com/lonnieezell/myth-auth/issues/586)
+- ValidatorInterface error due to CI 4.5 [\#621](https://github.com/lonnieezell/myth-auth/issues/621)
+- Undefined property: Config\App::$cookieDomain [\#625](https://github.com/lonnieezell/myth-auth/issues/625)
+
 ## [v1.2.0](https://github.com/lonnieezell/myth-auth/tree/v1.2.0) (2022-07-13)
 
 [Full Changelog](https://github.com/lonnieezell/myth-auth/compare/v1.1.0...v1.2.0)
