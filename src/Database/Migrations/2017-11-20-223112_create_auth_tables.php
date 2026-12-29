@@ -2,14 +2,16 @@
 
 namespace Myth\Auth\Database\Migrations;
 
+use CodeIgniter\Database\BaseConnection;
 use CodeIgniter\Database\Migration;
+use CodeIgniter\Exceptions\RuntimeException;
 
 class CreateAuthTables extends Migration
 {
     public function up()
     {
         // Users
-        $this->forge->addField([
+        $fields = [
             'id'               => ['type' => 'int', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
             'email'            => ['type' => 'varchar', 'constraint' => 255],
             'username'         => ['type' => 'varchar', 'constraint' => 30, 'null' => true],
@@ -25,8 +27,11 @@ class CreateAuthTables extends Migration
             'created_at'       => ['type' => 'datetime', 'null' => true],
             'updated_at'       => ['type' => 'datetime', 'null' => true],
             'deleted_at'       => ['type' => 'datetime', 'null' => true],
-        ]);
+        ];
 
+        $this->checkUsersTable(array_keys($fields));
+
+        $this->forge->addField($fields);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey('email');
         $this->forge->addUniqueKey('username');
@@ -165,5 +170,35 @@ class CreateAuthTables extends Migration
         $this->forge->dropTable('auth_permissions', true);
         $this->forge->dropTable('auth_groups', true);
         $this->forge->dropTable('users', true);
+    }
+
+    // --------------------------------------------------------------------
+
+    /**
+     * Stops before anything is created when the database already has a
+     * `users` table without the fields of this library. createTable()
+     * would silently skip it, and a later rollback would drop it.
+     *
+     * @param list<string> $fields
+     *
+     * @throws RuntimeException
+     */
+    private function checkUsersTable(array $fields): void
+    {
+        /** @var BaseConnection $db */
+        $db = $this->db;
+
+        if (! $db->tableExists($db->DBPrefix . 'users', false)) {
+            return;
+        }
+
+        $missing = array_diff($fields, $db->getFieldNames('users') ?: []);
+
+        if ($missing !== []) {
+            throw new RuntimeException(
+                'The "users" table already exists, but it does not have these fields that Myth:Auth needs: '
+                . implode(', ', $missing) . '. Nothing was changed.',
+            );
+        }
     }
 }
